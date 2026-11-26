@@ -3,8 +3,8 @@
 ## Phases
 | # | Phase | Status |
 |---|-------|--------|
-| 1 | Linux, Git, Java setup | In progress |
-| 2 | Matching engine + JUnit | Not started |
+| 1 | Linux, Git, Java setup | Done (4/4 sessions) |
+| 2 | Matching engine + JUnit | In progress (3/12) |
 | 3 | MySQL persistence, JDBC, reporting | Not started |
 | 4 | Ops scripting (Python/shell) | Not started |
 | 5 | Debugging & performance | Not started |
@@ -33,9 +33,83 @@
 - Minor cosmetic leftovers not yet cleaned: inconsistent indentation in the
   constructor, missing space in toString()'s format string after `quantity=%d,`.
 
-### 2026-11-03 — Phase 1, Session 2 (starting)
-- Topic: Git basics — the repo has zero commits so far despite all this work
-  being on disk. Task: stage and make the first real commit.
+### 2026-11-03 to 2026-11-04 — Phase 1, Session 2
+- Topic: Git basics (status, staged vs untracked vs committed, commit messages).
+- Result: DONE. Found `src/*.java` were already committed via SourceTree
+  under message "code update" (bad message, flagged as an anti-pattern).
+  `CLAUDE.md` + `PROGRESS.md` committed separately as "adding mentor files".
+  Working tree clean.
+- Lessons learned:
+  - 3 file states: untracked / staged / committed. `git status` only shows
+    the first two — a file with no diff against HEAD shows up nowhere.
+  - Commit messages should describe WHAT changed, not "code update"/"wip".
+  - `.gitignore` is the correct tool for "don't track this file" — not just
+    leaving it perpetually untracked. (Discussed, not used — decided to
+    commit CLAUDE.md and PROGRESS.md after all.)
+  - Caught myself running `git add` on the student's behalf — corrected per
+    the "terminal, not the run button" rule; student typed the commit.
+- Still owed: why money should not use `double` (1-2 sentence answer), what
+  storing `500` for $5.00 as a `long` avoids.
+
+### 2026-11-04 to 2026-11-05 — Phase 1, Session 3
+- Topic: Linux command line for log analysis — grep, wc -l, grep -c, cut,
+  sort, uniq -c. Practiced against a sample exchange log (`sample.log`).
+- Result: DONE. Built a full pipeline from scratch:
+  `grep ERROR sample.log | cut -d' ' -f6 | sort | uniq -c` to count
+  rejection reasons — directly relevant to market-surveillance-style
+  log analysis.
+- Lessons learned:
+  - `cut -d' ' -fN` fields are counted from 1; miscounted once (said field 3
+    for an id that was actually field 5), corrected by counting the line
+    by hand.
+  - `grep X | cut` restricts to lines containing X *before* cut ever runs —
+    can't recover other values after that filter. Confused once, corrected.
+  - `sort` does NOT count — it only groups identical lines together.
+    `uniq -c` is what counts, but only over *adjacent* identical lines.
+    Verified by running `uniq -c` without `sort` first and seeing `1,1,1`
+    instead of `2,1`. This clicked after seeing the real output.
+- Still owed: why money should not use `double` (1-2 sentence answer), what
+  storing `500` for $5.00 as a `long` avoids.
+
+### 2026-11-11 to 2026-11-14 — Phase 2, Session 1-2
+- Topic: JUnit 5 setup (standalone console jar, no build tool yet) and first
+  real tests for `Order`'s constructor validation.
+- Result: DONE. 3 passing tests in `OrderTest.java`: negative price throws,
+  zero/negative quantity throws, valid order stores all 5 fields correctly.
+- Lessons learned:
+  - JUnit 6.x console launcher CLI changed from `--scan-classpath` alone to
+    needing the `execute` subcommand first — docs online may show the old form.
+  - Edit -> compile -> run, every time. Ran stale `.class` output twice after
+    editing source without recompiling first; looked like "nothing changed."
+  - A method missing `@Test` is NOT a compile error — it's just an ordinary
+    method JUnit never discovers or calls. Silent skip, not a loud failure.
+- Still owed: why money should not use `double` (now understood, not yet
+  restated in own words in one sentence), explain-it-back on why missing
+  `@Test` doesn't trigger a compiler error.
+
+### 2026-11-16 to 2026-11-20 — Phase 2, Session 3
+- Topic: `OrderBook` skeleton — two lists (buy/sell), `addOrder` routing,
+  encapsulation around the getters, plus `OrderBookTest`.
+- Result: DONE. 4 passing tests total project-wide. `OrderBook` has
+  `private final` buy/sell lists, `addOrder(Order)` routes by side, getters
+  return `Collections.unmodifiableList(...)` (a live view, not a snapshot)
+  so external code can't mutate internal state directly.
+- Lessons learned:
+  - Mispredicted 3 `addOrder` calls would produce size 6 total (each call
+    only ever adds to ONE list, not both) — corrected.
+  - First getter fix only added `final` to fields but still returned the
+    live mutable list — `final` stops reassignment, not content mutation.
+    Had to be told twice to actually wrap the return in
+    `Collections.unmodifiableList`.
+  - `assertthrows` (lowercase) is not a compile error from the method
+    itself existing wrong-case — it's "cannot find symbol," since Java
+    method names are case-sensitive and static imports don't fuzzy-match.
+  - Noted for later: one test method doing 5 unrelated assertions makes
+    failures harder to localize; prefer one behavior per test going forward.
+- Next up: the actual price-time priority matching algorithm in `OrderBook`.
 
 ## Hard concepts
-- (none logged yet)
+- Silent-failure traps (stale bytecode, missing annotations) over loud
+  compiler errors — needs repetition to become a reflex check.
+- Encapsulation leaks via getters returning live mutable internals — took
+  two passes to land; watch for this recurring in future classes.

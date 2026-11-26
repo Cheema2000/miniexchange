@@ -1,0 +1,10 @@
+2026-11-04 09:00:01 INFO  OrderReceived id=1 side=BUY price=101 qty=10
+2026-11-04 09:00:02 INFO  OrderReceived id=2 side=SELL price=99 qty=5
+2026-11-04 09:00:03 ERROR OrderRejected id=3 reason=InvalidPrice price=-5
+2026-11-04 09:00:04 INFO  OrderReceived id=4 side=BUY price=100 qty=20
+2026-11-04 09:00:05 INFO  TradeExecuted buyId=1 sellId=2 price=100 qty=5
+2026-11-04 09:00:06 ERROR OrderRejected id=5 reason=InvalidQuantity qty=0
+2026-11-04 09:00:07 INFO  OrderReceived id=6 side=SELL price=98 qty=15
+2026-11-04 09:00:08 INFO  TradeExecuted buyId=4 sellId=6 price=98 qty=15
+2026-11-04 09:00:09 WARN  SlowMatching id=7 latencyMs=850
+2026-11-04 09:00:10 ERROR OrderRejected id=8 reason=InvalidPrice price=0
