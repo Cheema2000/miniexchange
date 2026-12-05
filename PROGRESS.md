@@ -4,7 +4,7 @@
 | # | Phase | Status |
 |---|-------|--------|
 | 1 | Linux, Git, Java setup | Done (4/4 sessions) |
-| 2 | Matching engine + JUnit | In progress (3/12) |
+| 2 | Matching engine + JUnit | In progress (4/12) |
 | 3 | MySQL persistence, JDBC, reporting | Not started |
 | 4 | Ops scripting (Python/shell) | Not started |
 | 5 | Debugging & performance | Not started |
@@ -107,6 +107,33 @@
   - Noted for later: one test method doing 5 unrelated assertions makes
     failures harder to localize; prefer one behavior per test going forward.
 - Next up: the actual price-time priority matching algorithm in `OrderBook`.
+
+### 2026-11-20 to 2026-11-25 — Phase 2, Session 4
+- Topic: top of book — `getBestBuyOrder` (highest price) and
+  `getBestSellOrder` (lowest price), earlier timestamp wins ties
+  (price-time priority). Plus a root `.gitignore` and a proper commit.
+- Result: DONE. 7 passing tests. Committed as ca89339 "Add OrderBook with
+  best bid/ask, JUnit tests, Dockerfile and .gitignore".
+- Lessons learned:
+  - Used streams `.max()` / `.min()` with a comparator instead of a manual
+    loop — good initiative. Got the timestamp direction right on both sides
+    (reversed for `.max()`, natural for `.min()`).
+  - First version of the sell side had no tie-break at all.
+  - A failing test can mean the TEST is wrong: expected the later buy order
+    to win, but the code was right (earlier wins).
+  - Tie-break tests first added the earlier order first, so they could pass
+    by accident. Fixed by adding the later order first.
+  - `.gitignore` belongs in the repo root; first put it in `src/`. Wrote
+    `Out/` — only matched because macOS git has `core.ignorecase=true`;
+    would fail on Linux/CI. Fixed to `out/`.
+  - `git add .` before saving `.gitignore` left it unstaged; `MM` status
+    means staged, then modified again.
+- Still owed: empty-book decision (`null` vs `IllegalStateException`) with a
+  reason. First answer said returning null "handles the exception" — it
+  doesn't; no exception is thrown.
+- Known issue: `docker build` is broken — the Dockerfile compiles
+  `src/*.java` without the JUnit jar, and test files now live in `src/`.
+- Next up: matching — when best bid >= best ask, produce a trade.
 
 ## Hard concepts
 - Silent-failure traps (stale bytecode, missing annotations) over loud

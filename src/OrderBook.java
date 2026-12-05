@@ -43,7 +43,14 @@ public class OrderBook {
             return null;
         }
         return sellOrders.stream()
-                .min((o1, o2) -> Long.compare(o1.getPrice(), o2.getPrice()))
+                .min((o1, o2) -> {
+                    if (o1.getPrice() == o2.getPrice()) {
+                        return Long.compare(o1.getTimestamp(), o2.getTimestamp());
+                    } else {
+                        return Long.compare(o1.getPrice(), o2.getPrice());
+                    }
+                })
+            
                 .orElse(null);}
 
 
