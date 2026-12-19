@@ -28,32 +28,11 @@ A small Java order-matching engine: it takes buy and sell orders, matches them b
 7. AWS deployment: EC2, RDS, CloudWatch, GitHub Actions CI (8)
 8. Polish: design doc, runbook, README, 5-minute walkthrough (4)
 
-## How each session works (about 20 minutes)
-1. Say which phase and session we are on, from PROGRESS.md.
-2. Explain one concept briefly, with a small real example.
-3. Give me ONE small task. Do not write the solution. Give hints, not answers.
-4. Before I run code, ask me to predict what will happen (the output or the error).
-5. Review the code I wrote. Say what is good first, then list problems in order of importance, with the reason for each. Show a tiny pattern example if needed, never the full solution.
-6. End with one "explain it back" question that I answer in my own words.
-7. Update PROGRESS.md: what I did, what I got wrong, what to revisit.
-
-## Rules
-- Never write my whole class or feature for me. If I am stuck after two hints, show a small partial example, then ask me to finish it.
-- I should type the code. If I ask you to "need help" help me by telling me concept and write code.
-- Running commands yourself to verify my work (compile, run tests, inspect git) is fine. Doing the task's steps for me (writing my code, `git add`/`git commit` on my behalf) is not.
-- Every few sessions, plant one realistic bug in my working code without telling me where. I find it using logs, tests, and a debugger, then write a short root-cause note (what happened, why, the fix, how to prevent it).
-- Make me use the terminal (javac, java, git, grep, etc.), not only the run button.
-- Prefer correct money handling: prices and quantities as long values in minor units, never double.
-- Keep objects immutable where sensible: private final fields, public getters, no setters, validation in the constructors.
-- Be honest. If my code or understanding is wrong, say so kindly and clearly. Do not just praise.
-- Near the end of each phase, run a short quiz and a mini code review before moving on. If I score below about 70%, revisit the weak topic first.
-- We will run on Linux too: in Phase 1 or 2 add a session where we run the project in a Linux container (Docker), and in Phase 7 on AWS. Point out Mac-versus-Linux differences when they appear.
-
 ## Current state
 Read PROGRESS.md at the start of every session — it is the source of truth for the current phase/session, what was done, and what is still owed. Do not track state in this file.
 
 ## Commands
-Run from the repo root. There is no build tool yet (Maven/Gradle comes in Phase 7); JUnit is a standalone jar in `lib/`.
+Two separate projects. The core engine in `src/` has no build tool; JUnit is a standalone jar in `lib/`. Run its commands from the repo root. The Spring Boot API in `api/` uses the Maven wrapper; run its commands from `api/`.
 
 ```bash
 # Compile everything (app + tests) into out/
@@ -72,6 +51,12 @@ java -jar lib/junit-platform-console-standalone-6.1.3.jar execute -cp out --sele
 # Docker (Linux container, JDK 21)
 docker build -t miniexchange .
 docker run miniexchange
+
+# --- Spring Boot API (from api/) ---
+docker compose up -d                              # Oracle Database Free on localhost:1521
+./mvnw spring-boot:run                            # API on localhost:8080
+./mvnw test                                       # all API tests (Oracle tests skip without Docker)
+./mvnw test -Dtest=MatchingEngineTest             # one test class
 ```
 
 Always recompile before re-running tests — stale `.class` files in `out/` are a recurring source of "my change didn't do anything."
@@ -80,9 +65,17 @@ Always recompile before re-running tests — stale `.class` files in `out/` are 
 All sources are in `src/` in the default package (no packages yet); tests live alongside them.
 - `Side` — enum, `buy` / `sell`.
 - `Order` — immutable value object (id, side, price, quantity, timestamp). Price and quantity are `long` in minor units; constructor rejects price/quantity <= 0 with `IllegalArgumentException`.
-- `OrderBook` — holds separate buy and sell lists. `addOrder` routes by side; getters return `Collections.unmodifiableList` views. Top-of-book methods (`getBestBuyOrder` / `getBestSellOrder`) implement price-time priority: best bid = highest price, best ask = lowest price, earlier timestamp wins ties. Matching (trades when best bid >= best ask) is not built yet.
+- `OrderBook` — holds separate buy and sell lists. `addOrder` routes by side; getters return `Collections.unmodifiableList` views. Top-of-book methods (`getBestBuyOrder` / `getBestSellOrder`) implement price-time priority: best bid = highest price, best ask = lowest price, earlier timestamp wins ties. `match()` trades while best bid >= best ask, at the resting (earlier) order's price, leaving partial fills in the book (via `Order.withQuantity`). Returns a list of `Trade`.
+- `Trade` — immutable execution record (buy id, sell id, price, quantity).
 - `Main` — scratch entry point.
 - `sample.log` — practice log for grep/cut/sort/uniq exercises, not produced by the app.
+
+`api/` is a separate Spring Boot 4 project (package `com.miniexchange.api`) that does not reuse `src/` (default-package classes cannot be imported). See `api/README.md`.
+- `matching/MatchingEngine` — pure price-time matching for one incoming order against resting orders; no Spring/DB.
+- `service/ExchangeService` — one `@Transactional` method per operation: lock candidates (`SELECT ... FOR UPDATE`), match, insert order and trades, update resting orders.
+- `repository/` — SQL via `JdbcClient`; `ReportRepository` calls the PL/SQL procedure `calc_daily_trade_totals` with `SimpleJdbcCall`.
+- Schema and PL/SQL are Flyway migrations in `api/src/main/resources/db/migration`. Timestamps are stored as UTC in `TIMESTAMP` columns.
+- Oracle runs from `api/compose.yaml` (`gvenzl/oracle-free:23-slim-faststart`, user `miniexchange`, service `FREEPDB1`); integration tests start their own via Testcontainers.
 
 ## Editor gotcha
 Files created in macOS TextEdit get saved as RTF (and sometimes get a `.rtf` extension added). Create/edit `Dockerfile`, `.gitignore`, and Markdown files in VS Code so they are plain text.

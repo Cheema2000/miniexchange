@@ -4,7 +4,7 @@
 | # | Phase | Status |
 |---|-------|--------|
 | 1 | Linux, Git, Java setup | Done (4/4 sessions) |
-| 2 | Matching engine + JUnit | In progress (4/12) |
+| 2 | Matching engine + JUnit | In progress (5/12) |
 | 3 | MySQL persistence, JDBC, reporting | Not started |
 | 4 | Ops scripting (Python/shell) | Not started |
 | 5 | Debugging & performance | Not started |
@@ -134,6 +134,34 @@
 - Known issue: `docker build` is broken — the Dockerfile compiles
   `src/*.java` without the JUnit jar, and test files now live in `src/`.
 - Next up: matching — when best bid >= best ask, produce a trade.
+
+### 2026-12-19 — Phase 2, Session 5 + side project: Spring Boot / Oracle API
+- Mentor rules were removed from CLAUDE.md; on request, Claude WROTE this
+  session's code (not typed by me). I must be able to explain every file
+  before putting it on a resume or talking about it in an interview.
+- Core engine (`src/`):
+  - `OrderBook.match()` — trades while best bid >= best ask, at the resting
+    (earlier) order's price; partial fills stay in the book.
+  - New immutable `Trade`; `Order.withQuantity()` returns a copy instead of
+    mutating. 8 new tests in `MatchingTest` (15 total, all passing).
+  - Dockerfile fixed: copies `lib/` and compiles with the JUnit jar.
+  - `Main` now demonstrates a real match; no more duplicate ids.
+- New `api/` project: Spring Boot 4.2 REST API on Oracle Database Free 23ai
+  (successor to Oracle XE), Flyway migrations, PL/SQL procedure
+  `calc_daily_trade_totals`, `SELECT ... FOR UPDATE` row locking,
+  `@Transactional` order placement, problem-details errors, Actuator health.
+  Targets: ResMed and CIBC Java applications (Java backend + Oracle + PL/SQL).
+- Verified: 22 API tests pass (13 matching-engine unit tests, 9 web-layer
+  tests with a mocked service).
+- NOT verified yet: the 5 Oracle integration tests and running the API
+  against a real database — the Mac disk was full (527 MB free), so Docker
+  could not pull the Oracle image. Re-run `./mvnw test` in `api/` after
+  freeing ~5 GB.
+- To study next (in this order): `MatchingEngine` → `ExchangeService`
+  (why one transaction, why FOR UPDATE) → `V2__calc_daily_trade_totals.sql`
+  (OUT params, half-open date range vs TRUNC) → `ReportRepository`
+  (SimpleJdbcCall) → `OrderControllerTest` (@WebMvcTest + @MockitoBean).
+- Still owed: empty-book decision (`null` vs exception) with a reason.
 
 ## Hard concepts
 - Silent-failure traps (stale bytecode, missing annotations) over loud

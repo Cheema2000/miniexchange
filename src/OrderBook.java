@@ -53,6 +53,33 @@ public class OrderBook {
             
                 .orElse(null);}
 
+    /**
+     * Matches crossing orders using price-time priority.
+     * While the best bid price is >= the best ask price, the two orders trade.
+     * The trade price is the price of the order that was in the book first
+     * (the "resting" order). A partly filled order stays in the book with its
+     * remaining quantity; a fully filled order is removed.
+     */
+    public List<Trade> match() {
+        List<Trade> trades = new ArrayList<>();
+        Order bid = getBestBuyOrder();
+        Order ask = getBestSellOrder();
+        while (bid != null && ask != null && bid.getPrice() >= ask.getPrice()) {
+            long quantity = Math.min(bid.getQuantity(), ask.getQuantity());
+            long price = bid.getTimestamp() <= ask.getTimestamp() ? bid.getPrice() : ask.getPrice();
+            trades.add(new Trade(bid.getId(), ask.getId(), price, quantity));
 
-
+            buyOrders.remove(bid);
+            sellOrders.remove(ask);
+            if (bid.getQuantity() > quantity) {
+                buyOrders.add(bid.withQuantity(bid.getQuantity() - quantity));
+            }
+            if (ask.getQuantity() > quantity) {
+                sellOrders.add(ask.withQuantity(ask.getQuantity() - quantity));
+            }
+            bid = getBestBuyOrder();
+            ask = getBestSellOrder();
+        }
+        return trades;
+    }
 }

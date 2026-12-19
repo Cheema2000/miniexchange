@@ -1,0 +1,26 @@
+# Local Oracle Database Free 23ai (Oracle's free edition; it replaced Oracle XE).
+# The image runs natively on Apple Silicon (arm64) and on Linux x86_64.
+#   docker compose up -d        # start (first start takes a minute or two)
+#   docker compose logs -f oracle
+#   docker compose down         # stop (data is kept in the volume)
+#   docker compose down -v      # stop and delete all data
+services:
+  oracle:
+    image: gvenzl/oracle-free:23-slim-faststart
+    ports:
+      - "1521:1521"
+    environment:
+      ORACLE_PASSWORD: local_admin_only     # SYS/SYSTEM password, local development only
+      APP_USER: miniexchange                # schema the API uses, created in FREEPDB1
+      APP_USER_PASSWORD: miniexchange
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+volumes:
+  oracle-data:

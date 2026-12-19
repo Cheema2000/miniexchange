@@ -34,6 +34,14 @@ public long getQuantity() {
     public long getTimestamp(){
         return timestamp;
     }
+
+    /**
+     * Returns a copy of this order with a new quantity (used after a partial fill).
+     * The original object is never changed, so Order stays immutable.
+     */
+    public Order withQuantity(long newQuantity) {
+        return new Order(id, side, price, newQuantity, timestamp);
+    }
     @Override public String toString() {
     return String.format("Order{id=%d, side=%s, price=%d, quantity=%d,timestamp=%d}", id, side, price,quantity,timestamp);
 }
